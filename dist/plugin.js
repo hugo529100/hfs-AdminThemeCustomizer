@@ -1,4 +1,4 @@
-exports.version = 2.3
+exports.version = 2.4
 exports.apiRequired = 8.1
 exports.repo = "hugo529100/hfs-AdminThemeCustomizer"
 exports.description = "Customize Admin Panel with theme color selector and UI optimization mode"
@@ -869,6 +869,58 @@ svg path[d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2
                             event.preventDefault();
                             event.stopPropagation();
                         }, true);
+
+                        // 側邊欄頂部（Home 之前）加入 Front-end 按鈕，開啟目前主機的公開主頁
+                        const ensureFrontendEntry = () => {
+                            const sidebar = document.querySelector('#hfs-name')?.closest('ul');
+                            if (!sidebar) return;
+                            const home = [...sidebar.querySelectorAll('a.MuiListItemButton-root')].find(a => {
+                                const label = a.querySelector('.MuiListItemText-primary');
+                                return label && label.textContent.trim() === 'Home';
+                            });
+                            if (!home) return;
+                            let link = document.querySelector('[data-hfs-frontend]');
+                            if (link && !sidebar.contains(link)) {
+                                link.remove();
+                                link = null;
+                            }
+                            if (!link) {
+                                link = home.cloneNode(true);
+                                link.removeAttribute('id');
+                                link.removeAttribute('aria-current');
+                                link.classList.remove('Mui-selected');
+                                link.classList.add('hfs-frontend-link');
+                                link.dataset.hfsFrontend = '1';
+                                link.setAttribute('tabindex', '0');
+                                link.setAttribute('aria-label', 'Open front-end');
+                                link.setAttribute('title', 'Open front-end');
+                                link.setAttribute('target', '_blank');
+                                link.setAttribute('rel', 'noopener noreferrer');
+                                const adminIndex = location.pathname.indexOf('/~/admin');
+                                const basePath = adminIndex >= 0 ? location.pathname.slice(0, adminIndex + 1) : '/';
+                                link.setAttribute('href', location.origin + basePath);
+                                const label = link.querySelector('.MuiListItemText-primary');
+                                if (label) label.textContent = 'Front-end';
+                                const svg = link.querySelector('svg');
+                                if (svg) {
+                                    svg.innerHTML = '<path fill="currentColor" d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>';
+                                }
+                            }
+                            if (link.nextElementSibling !== home)
+                                home.parentElement.insertBefore(link, home);
+                        };
+                        let frontendEntryScheduled = false;
+                        const scheduleFrontendEntry = () => {
+                            if (frontendEntryScheduled) return;
+                            frontendEntryScheduled = true;
+                            setTimeout(() => {
+                                frontendEntryScheduled = false;
+                                ensureFrontendEntry();
+                            }, 0);
+                        };
+                        new MutationObserver(scheduleFrontendEntry).observe(document.documentElement, { childList: true, subtree: true });
+                        addEventListener('DOMContentLoaded', scheduleFrontendEntry);
+                        scheduleFrontendEntry();
                     })();
                     </script>`;
 
