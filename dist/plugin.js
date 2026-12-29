@@ -1,14 +1,14 @@
-exports.version = 2.0
+exports.version = 2.3
 exports.apiRequired = 8.1
 exports.repo = "hugo529100/hfs-AdminThemeCustomizer"
-exports.description = "Customize Admin Panel with theme color selector"
+exports.description = "Customize Admin Panel with theme color selector and UI optimization mode"
 exports.config = {
     themeColor: {
         type: 'select',
         defaultValue: 'native',
-        options: { 'Native colors': 'native', 'Orange Theme': 'orange', 'Green Theme': 'green' },
+        options: { 'Native colors — Optimization mode': 'native', 'Orange Theme': 'orange', 'Green Theme': 'green' },
         label: "Theme Color",
-        helperText: "Select the theme color for the Admin Panel. Native colors keep the original HFS look.",
+        helperText: "Select Native colors to enter UI optimization mode: disables shadows and blur to improve page performance.",
         frontend: false
     }
 }
@@ -697,6 +697,20 @@ svg path[d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2
                             -webkit-filter: none !important;
                             filter: none !important;
                             box-shadow: none !important;
+                        }
+
+                        /* ===== 所有字體陰影一律禁用（含偽元素與選取文字） ===== */
+                        /* 提高優先級，覆蓋其他插件以 !important 注入的 text-shadow */
+                        html:not(#hfs-no-text-shadow),
+                        html body:not(#hfs-no-text-shadow),
+                        html body *:not(#hfs-no-text-shadow),
+                        html body *:not(#hfs-no-text-shadow)::before,
+                        html body *:not(#hfs-no-text-shadow)::after,
+                        html body *:not(#hfs-no-text-shadow)::first-line,
+                        html body *:not(#hfs-no-text-shadow)::first-letter,
+                        html body *:not(#hfs-no-text-shadow)::marker,
+                        html body *:not(#hfs-no-text-shadow)::selection,
+                        html body *:not(#hfs-no-text-shadow)::placeholder {
                             text-shadow: none !important;
                         }
 
