@@ -1,11 +1,11 @@
-exports.version = 1.8
+exports.version = 2.0
 exports.apiRequired = 8.1
 exports.repo = "hugo529100/hfs-AdminThemeCustomizer"
 exports.description = "Customize Admin Panel with theme color selector"
 exports.config = {
     themeColor: {
         type: 'select',
-        defaultValue: 'orange',
+        defaultValue: 'native',
         options: { 'Native colors': 'native', 'Orange Theme': 'orange', 'Green Theme': 'green' },
         label: "Theme Color",
         helperText: "Select the theme color for the Admin Panel. Native colors keep the original HFS look.",
@@ -18,7 +18,7 @@ exports.init = api => ({
     async middleware(ctx) {
         if (ctx.path.startsWith('/~/admin')) {
             return async () => {
-                const themeColor = api.getConfig('themeColor') || 'orange';
+                const themeColor = api.getConfig('themeColor') || 'native';
                 
                 if (ctx.type === 'text/html' && ctx.body) {
                     // 定義橙色主題變數
@@ -662,36 +662,25 @@ exports.init = api => ({
                             background: transparent !important;
                         }
 
-                        body.theme-${themeColor} .css-1imevbh {
-                            box-shadow: none !important;
+                        /* ===== 去除 blur：原本半透明的黏性表頭／底部列改用不透明實色 ===== */
+                        /* :not(#hfs-solid-bg) 只提升優先級，不用於匹配特定 id */
+                        body.theme-${themeColor} .MuiDataGrid-columnHeaders:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .MuiDataGrid-columnHeaders .MuiDataGrid-row--borderBottom:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .MuiDataGrid-row--borderBottom.css-gvoll6:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .css-1yssiyv .MuiDataGrid-columnHeaders:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .css-1ctp825 .MuiDataGrid-columnHeaders:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .css-zgbb4g:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .css-1ut7fhz:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .css-1imevbh:not(#hfs-solid-bg),
+                        body.theme-${themeColor} .repair-modal-host:not(#hfs-solid-bg) {
+                            background-color: var(--active-deepprevew) !important;
+                            background-image: none !important;
                         }
-
-.css-1yssiyv .MuiDataGrid-columnHeaders {
-    backdrop-filter: blur(4px);
-    box-shadow: none;
-}
-
-.MuiDataGrid-row--borderBottom.css-gvoll6 {
-    backdrop-filter: blur(4px);
-}
-
-.css-zgbb4g {
-    backdrop-filter: blur(4px);
-    box-shadow: none;
-}
-
-.css-1ut7fhz {
-    backdrop-filter: blur(4px);
-    box-shadow: none;
-}
 svg path[d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2M9.5 16.5v-9l7 4.5z"] {
                             fill:var(--active-faint-contrast) !important;
 }
 svg path[d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"] {
                             fill:var(--active-faint-contrast) !important;
-}
-.css-1ctp825 .MuiDataGrid-columnHeaders {
-    backdrop-filter: blur(2px);
 }
                     </style>`;
 
@@ -699,6 +688,24 @@ svg path[d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2
                     // covers tabs scrolling/compact height, Monitoring chips, and the System integration icon
                     const layoutFixesCSS = `
                     <style>
+                        /* ===== 全局性能：所有主題停用 blur、濾鏡與陰影 ===== */
+                        *,
+                        *::before,
+                        *::after {
+                            -webkit-backdrop-filter: none !important;
+                            backdrop-filter: none !important;
+                            -webkit-filter: none !important;
+                            filter: none !important;
+                            box-shadow: none !important;
+                            text-shadow: none !important;
+                        }
+
+                        /* 原本靠 blur 遮蔽內容的維修彈窗遮罩，改為不透明實色 */
+                        .repair-modal-host {
+                            background-color: var(--active-deepprevew, #121212) !important;
+                            background-image: none !important;
+                        }
+
                         /* ===== 版面修正：頂部標籤頁可在窄屏下橫向拖動 ===== */
                         /* 讓 MUI 的標籤列可以橫向滾動，右側的標籤不會再被裁掉而無法點擊 */
                         .MuiTabs-scroller {
@@ -768,6 +775,36 @@ svg path[d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2
                     </style>`;
 
                     // 原生配色不需要任何主題覆蓋，只套用版面修正
+                    // 原生配色：停用大型陰影與 elevation，降低大面積繪製開銷
+                    const nativePerformanceCSS = `
+                    <style>
+                        /* ===== Native colors：停用頁面上所有大型陰影 ===== */
+                        .MuiPaper-root,
+                        .MuiCard-root,
+                        .MuiDialog-paper,
+                        .MuiPopover-paper,
+                        .MuiMenu-paper,
+                        .MuiDrawer-paper,
+                        .MuiAppBar-root,
+                        .MuiTooltip-tooltip,
+                        .MuiAccordion-root,
+                        .MuiAutocomplete-popper,
+                        .MuiPickersPopper-root,
+                        .MuiDataGrid-root,
+                        .MuiDataGrid-columnHeaders,
+                        .MuiDataGrid-menu,
+                        .MuiModal-root,
+                        .MuiBackdrop-root,
+                        .MuiBox-root,
+                        .MuiButton-contained,
+                        .MuiFab-root,
+                        .MuiSpeedDial-root,
+                        .MuiToggleButton-root,
+                        [style*="box-shadow"] {
+                            box-shadow: none !important;
+                        }
+                    </style>`;
+
                     const layoutFixesScript = `
                     <script>
                     (() => {
@@ -822,7 +859,7 @@ svg path[d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2
                     </script>`;
 
                     const isNative = themeColor === 'native';
-                    const injection = (isNative ? '' : customThemeCSS) + layoutFixesCSS + layoutFixesScript;
+                    const injection = (isNative ? nativePerformanceCSS : customThemeCSS) + layoutFixesCSS + layoutFixesScript;
 
                     // 插入到 head 最後，確保覆蓋原有樣式
                     ctx.body = String(ctx.body).replace('</head>', `${injection}</head>`);
